@@ -22,7 +22,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 -----------------------------------------------------------------------------------------------*/
 #pragma once
 
-#include "rendercore.h"
+#include "renderer/rendercore.h"
 
 #include <cstdint>
 #include <optional>

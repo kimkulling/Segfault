@@ -31,13 +31,13 @@ SET(segfault_renderer_src
     renderer/renderthread.h
     renderer/RHI.h
     renderer/RHIVulkan.cpp
-    renderer/vulkanbuffer.cpp
-    renderer/vulkanbuffer.h
-    renderer/vulkandevice.cpp
-    renderer/vulkandevice.h
-    renderer/vulkanutils.cpp
-    renderer/vulkanutils.h
-    renderer/vulkantypes.h
+    renderer/vulkan/vulkanbuffer.cpp
+    renderer/vulkan/vulkanbuffer.h
+    renderer/vulkan/vulkandevice.cpp
+    renderer/vulkan/vulkandevice.h
+    renderer/vulkan/vulkanutils.cpp
+    renderer/vulkan/vulkanutils.h
+    renderer/vulkan/vulkantypes.h
     renderer/texturemanager.cpp
     renderer/texturemanager.h
 )

@@ -22,9 +22,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 -----------------------------------------------------------------------------------------------*/
 #include "RHI.h"
 #include "rendercore.h"
-#include "vulkanutils.h"
-#include "vulkanbuffer.h"
-#include "vulkantypes.h"
+#include "vulkan/vulkanutils.h"
+#include "vulkan/vulkanbuffer.h"
+#include "vulkan/vulkantypes.h"
 #include "core/segfaultexception.h"
 #include "core/genericfilemanager.h"
 #include "volk.h"
