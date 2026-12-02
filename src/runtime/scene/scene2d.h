@@ -64,7 +64,7 @@ namespace segfault::scene {
         /// @param[ in ] near The near clipping plane.
         /// @param[ in ] far The far clipping plane.
         //-----------------------------------------------------------------------------------------
-        void setOrthographic( float left, float right, float bottom, float top, float near = -1.0f, float far = 1.0f);
+        void setOrthographic(float left, float right, float bottom, float top, float near = -1.0f, float far = 1.0f);
 
         //-----------------------------------------------------------------------------------------
         /// @brief Sets up an orthographic projection based on viewport size.
