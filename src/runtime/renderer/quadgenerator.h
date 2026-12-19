@@ -52,7 +52,7 @@ namespace segfault::renderer {
         /// @param height The height of the quad along the Y axis. Defaults to 1.0f.
         /// @param color The color to apply to all vertices. Defaults to white (1.0f, 1.0f, 1.0f).
         /// @return A Mesh object containing the quad's vertices and indices.
-        Mesh generate(float width = 1.0f, float height = 1.0f,
+        Mesh *generate(float width = 1.0f, float height = 1.0f,
             const glm::vec3& color = glm::vec3(1.0f)) const;
     };
 

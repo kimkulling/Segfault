@@ -80,10 +80,10 @@ namespace segfault::renderer {
         }
     }
 
-    Mesh CubeGenerator::generate(float size, const glm::vec3& color) const {
-        Mesh mesh;
-        mesh.vertices.reserve(24); // 6 faces * 4 vertices per face
-        mesh.indices.reserve(36);  // 6 faces * 6 indices per face (2 triangles)
+    Mesh *CubeGenerator::generate(float size, const glm::vec3& color) const {
+        Mesh *mesh = new Mesh;
+        mesh->vertices.reserve(24); // 6 faces * 4 vertices per face
+        mesh->indices.reserve(36);  // 6 faces * 6 indices per face (2 triangles)
 
         const float halfSize = size * 0.5f;
 
@@ -92,8 +92,8 @@ namespace segfault::renderer {
 
         // Front face (positive Z)
         generateFace(
-            mesh.vertices,
-            mesh.indices,
+            mesh->vertices,
+            mesh->indices,
             glm::vec3(0.0f, 0.0f, halfSize),
             glm::vec3(1.0f, 0.0f, 0.0f) * halfSize,  // right
             glm::vec3(0.0f, 1.0f, 0.0f) * halfSize,  // up
@@ -103,8 +103,8 @@ namespace segfault::renderer {
 
         // Back face (negative Z)
         generateFace(
-            mesh.vertices,
-            mesh.indices,
+            mesh->vertices,
+            mesh->indices,
             glm::vec3(0.0f, 0.0f, -halfSize),
             glm::vec3(-1.0f, 0.0f, 0.0f) * halfSize, // right (reversed for back face)
             glm::vec3(0.0f, 1.0f, 0.0f) * halfSize,  // up
@@ -114,8 +114,8 @@ namespace segfault::renderer {
 
         // Right face (positive X)
         generateFace(
-            mesh.vertices,
-            mesh.indices,
+            mesh->vertices,
+            mesh->indices,
             glm::vec3(halfSize, 0.0f, 0.0f),
             glm::vec3(0.0f, 0.0f, -1.0f) * halfSize, // right (negative Z)
             glm::vec3(0.0f, 1.0f, 0.0f) * halfSize,  // up
@@ -125,8 +125,8 @@ namespace segfault::renderer {
 
         // Left face (negative X)
         generateFace(
-            mesh.vertices,
-            mesh.indices,
+            mesh->vertices,
+            mesh->indices,
             glm::vec3(-halfSize, 0.0f, 0.0f),
             glm::vec3(0.0f, 0.0f, 1.0f) * halfSize,  // right (positive Z)
             glm::vec3(0.0f, 1.0f, 0.0f) * halfSize,  // up
@@ -136,8 +136,8 @@ namespace segfault::renderer {
 
         // Top face (positive Y)
         generateFace(
-            mesh.vertices,
-            mesh.indices,
+            mesh->vertices,
+            mesh->indices,
             glm::vec3(0.0f, halfSize, 0.0f),
             glm::vec3(1.0f, 0.0f, 0.0f) * halfSize,  // right
             glm::vec3(0.0f, 0.0f, -1.0f) * halfSize, // up (negative Z for top face)
@@ -147,8 +147,8 @@ namespace segfault::renderer {
 
         // Bottom face (negative Y)
         generateFace(
-            mesh.vertices,
-            mesh.indices,
+            mesh->vertices,
+            mesh->indices,
             glm::vec3(0.0f, -halfSize, 0.0f),
             glm::vec3(1.0f, 0.0f, 0.0f) * halfSize,  // right
             glm::vec3(0.0f, 0.0f, 1.0f) * halfSize,  // up (positive Z for bottom face)

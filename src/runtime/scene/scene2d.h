@@ -285,11 +285,18 @@ namespace segfault::scene {
 
 		void loadTilemap(const std::string& filepath, renderer::RHI& rhi);
 
+		void setResolution(uint32_t width, uint32_t height) {
+			mResolutionWidth = width;
+			mResolutionHeight = height;
+		}
+
 		void setRenderMesh(const RenderMesh* renderMesh);
 		const RenderMesh* getRenderMesh() const;
 
     protected:
         std::string mName;
+		uint32_t mResolutionWidth{ 0 };
+		uint32_t mResolutionHeight{ 0 };
         bool mVisible{ true };
         int32_t mRenderOrder{ 0 };
         Camera2D* mCamera{ nullptr };
@@ -555,7 +562,7 @@ namespace segfault::scene {
         renderer::Mesh* getMesh(core::guid handle);
 
     private:
-        std::vector<renderer::Mesh> mMeshes;
+        std::vector<renderer::Mesh*> mMeshes;
     };
 
     //---------------------------------------------------------------------------------------------

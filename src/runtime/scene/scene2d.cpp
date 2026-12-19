@@ -254,6 +254,9 @@ namespace segfault::scene {
         return mUseOwnCamera;
     }
 
+	void Layer::loadTilemap(const std::string& filepath, renderer::RHI& rhi) {
+		// Load tilemap from file and initialize rendering resources
+	}
 
 
     void Layer::setRenderMesh(const RenderMesh* renderMesh) {
@@ -509,14 +512,14 @@ namespace segfault::scene {
 
     core::guid MeshContainer::getQuadMesh() {
 		renderer::QuadGenerator quadGen;
-        renderer::Mesh m = quadGen.generate();
+        renderer::Mesh *m = quadGen.generate();
         mMeshes.emplace_back(m);
 
         return 0; // No quad mesh available
     }
 
     core::guid MeshContainer::addMesh(renderer::Mesh* mesh) {
-        mMeshes.push_back(*mesh);
+        mMeshes.push_back(mesh);
         return static_cast<core::guid>(mMeshes.size()); // Return 1-based index as handle
     }
 
@@ -524,7 +527,7 @@ namespace segfault::scene {
         if (handle == 0 || handle > mMeshes.size()) {
             return nullptr;
         }
-        return &mMeshes[handle - 1]; // Convert 1-based index to 0-based
+        return mMeshes[handle - 1]; // Convert 1-based index to 0-based
     }
 
     //---------------------------------------------------------------------------------------------

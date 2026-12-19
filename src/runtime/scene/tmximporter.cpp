@@ -10,8 +10,15 @@
 #include "cppcore/IO/CsvReader.h"
 
 namespace segfault::scene {
-
-    namespace {
+	
+	struct Image {
+		uint32_t width{ 0 };
+		uint32_t height{ 0 };
+		int32_t channels{ 0 };
+		std::vector<uint8_t> data;
+	};
+    
+	namespace {
 
         bool validateVersions(const std::string_view& mapVersion, const std::string_view& tiledVersion) {
             const std::string_view expMapVersion = "1.10";
@@ -32,7 +39,7 @@ namespace segfault::scene {
         	return TmxRenderOrder::Invalid;
         }
 
-    	bool parseTiles(const std::string_view &tiles, Map *map, Layer *layer) {
+    	bool parseTiles(const std::string &tiles, TmxMap *map, TmxLayer *layer) {
         	if (tiles.empty()) {
         		return false;
         	}
@@ -64,7 +71,7 @@ namespace segfault::scene {
         }
     }
 
-	void separatePathAndFileName(const std::string& fullPath, std::string& path, std::string& fileName) {
+	void separatePathAndFileName(const std::string_view& fullPath, std::string& path, std::string& fileName) {
 		auto pos = fullPath.find_last_of("/\\");
 		if (pos != std::string::npos) {
 			path = fullPath.substr(0, pos);
@@ -75,7 +82,7 @@ namespace segfault::scene {
 		}
 	}
 
-    Map *TmxImporter::import(const Uri& mapName) {
+    TmxMap *TmxImporter::import(const Uri& mapName) {
 		std::string mapPath, filename;
 		separatePathAndFileName(mapName, mapPath, filename);
 		FILE *file = fopen(mapName.c_str(), "rb");
@@ -178,12 +185,7 @@ namespace segfault::scene {
 			return nullptr;
 		}
 
-		tinyui::Context *ctx = tinyui::Context::getCurrent();
-		if (ctx == nullptr) {
-			return nullptr;
-		}
-
-		tinyui::Image *tilesetImage = ctx->loadIntoImageCache(imageName.c_str());
+		Image* tilesetImage = new Image();
 		if (tilesetImage == nullptr) {
 			return nullptr;
 		}
@@ -196,11 +198,11 @@ namespace segfault::scene {
 		tileSet->tilecount = tilecount;
 		tileSet->columns = columns;
 
-    	auto *map = new Map;
+    	auto *map = new TmxMap;
     	map->tileSet = tileSet;
 
     	auto layerNodes = mapNode.children("layer");
-    	size_t numLayers = std::distance(layerNodes.begin(), layerNodes.end());
+    	const size_t numLayers = std::distance(layerNodes.begin(), layerNodes.end());
 		if (numLayers == 0) {
 			return map;
 		}
@@ -223,12 +225,12 @@ namespace segfault::scene {
     		const int layerWidth = layerNode.attribute("width").as_int();
     		const int layerHeight = layerNode.attribute("height").as_int();
 
-    		pugi::xml_node dataNode = layerNode.child("data");
+    		const pugi::xml_node dataNode = layerNode.child("data");
     		if (!dataNode) {
     			return nullptr;
     		}
-    		std::string encoding = dataNode.attribute("encoding").as_string();
-    		if (encoding != "csv") {
+    		
+    		if (const std::string encoding = dataNode.attribute("encoding").as_string(); encoding != "csv") {
     			return nullptr;
     		}
 
@@ -237,9 +239,10 @@ namespace segfault::scene {
     			return nullptr;
     		}
 
-    		Layer *layer = new Layer;
+    		auto *layer = new TmxLayer;
     		if (!parseTiles(tiles, map, layer)) {
-    			return nullptr;
+				delete layer;
+				return nullptr;
     		}
 
     		layer->id = layerId;

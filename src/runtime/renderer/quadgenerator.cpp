@@ -25,10 +25,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 namespace segfault::renderer {
 
-    Mesh QuadGenerator::generate(float width, float height, const glm::vec3& color) const {
-        Mesh mesh;
-        mesh.vertices.reserve(4); // single face * 4 vertices
-        mesh.indices.reserve(6);  // single face * 6 indices (2 triangles)
+    Mesh *QuadGenerator::generate(float width, float height, const glm::vec3& color) const {
+        Mesh *mesh = new Mesh;
+        mesh->vertices.reserve(4); // single face * 4 vertices
+        mesh->indices.reserve(6);  // single face * 6 indices (2 triangles)
 
         const float halfWidth = width * 0.5f;
         const float halfHeight = height * 0.5f;
@@ -47,19 +47,19 @@ namespace segfault::renderer {
         const auto texCoord2 = glm::vec2(1.0f, 0.0f); // Top-right
         const auto texCoord3 = glm::vec2(0.0f, 0.0f); // Top-left
 
-        mesh.vertices.emplace_back(Vertex{corner0, color, texCoord0}); // 0
-        mesh.vertices.emplace_back(Vertex{corner1, color, texCoord1}); // 1
-        mesh.vertices.emplace_back(Vertex{corner2, color, texCoord2}); // 2
-        mesh.vertices.emplace_back(Vertex{corner3, color, texCoord3}); // 3
+        mesh->vertices.emplace_back(Vertex{corner0, color, texCoord0}); // 0
+        mesh->vertices.emplace_back(Vertex{corner1, color, texCoord1}); // 1
+        mesh->vertices.emplace_back(Vertex{corner2, color, texCoord2}); // 2
+        mesh->vertices.emplace_back(Vertex{corner3, color, texCoord3}); // 3
 
         // Two triangles with counter-clockwise winding.
-        mesh.indices.emplace_back(0);
-        mesh.indices.emplace_back(1);
-        mesh.indices.emplace_back(2);
+        mesh->indices.emplace_back(0);
+        mesh->indices.emplace_back(1);
+        mesh->indices.emplace_back(2);
 
-        mesh.indices.emplace_back(0);
-        mesh.indices.emplace_back(2);
-        mesh.indices.emplace_back(3);
+        mesh->indices.emplace_back(0);
+        mesh->indices.emplace_back(2);
+        mesh->indices.emplace_back(3);
 
         return mesh;
     }
