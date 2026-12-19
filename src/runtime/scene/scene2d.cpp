@@ -23,6 +23,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 #include "scene/scene2d.h"
 #include "renderer/RHI.h"
+#include "renderer/quadgenerator.h"
 
 #include <algorithm>
 
@@ -179,66 +180,89 @@ namespace segfault::scene {
     // Layer2D implementation
     //---------------------------------------------------------------------------------------------
 
-    Layer2D::Layer2D() : mVisible(true), mRenderOrder(0), mCamera(nullptr), mUseOwnCamera(false) {
+    Layer::Layer() : mVisible(true), mRenderOrder(0), mCamera(nullptr), mUseOwnCamera(false) {
         // empty
     }
 
-    bool Layer2D::init(renderer::RHI& rhi) {
+    bool Layer::init(renderer::RHI& rhi) {
         // Base layer initialization
         return true;
     }
 
-    void Layer2D::shutdown() {
+    void Layer::shutdown() {
         // Base layer shutdown
     }
 
-    void Layer2D::update(float deltaTime) {
-        // Base layer update
+    void Layer::update(float deltaTime) {
+		if (mCamera == nullptr && !mUseOwnCamera) {
+            return;
+		}
     }
 
-    void Layer2D::render(renderer::RHI& rhi) {
-        // Base layer render
+    void Layer::render(renderer::RHI& rhi) {
+		if (mRenderMesh == nullptr || !mVisible) {
+			return;
+		}
+        //mRenderMesh->mMeshHandle
+		///rhi.addPrimitive();
     }
 
-    void Layer2D::setName(const std::string& name) {
+    void Layer::setName(const std::string& name) {
         mName = name;
     }
 
-    const std::string& Layer2D::getName() const {
+    const std::string& Layer::getName() const {
         return mName;
     }
 
-    void Layer2D::setVisible(bool visible) {
+    void Layer::addPrimitive(Triangle* triangles, size_t count) {
+		if (mRenderMesh == nullptr) {
+			mRenderMesh = new RenderMesh();
+		}
+		//mRenderMesh->addTriangles(triangles, count);
+    }
+
+    void Layer::setVisible(bool visible) {
         mVisible = visible;
     }
 
-    bool Layer2D::isVisible() const {
+    bool Layer::isVisible() const {
         return mVisible;
     }
 
-    void Layer2D::setRenderOrder(int32_t order) {
+    void Layer::setRenderOrder(int32_t order) {
         mRenderOrder = order;
     }
 
-    int32_t Layer2D::getRenderOrder() const {
+    int32_t Layer::getRenderOrder() const {
         return mRenderOrder;
     }
 
-    void Layer2D::setCamera(Camera2D* camera) {
+    void Layer::setCamera(Camera2D* camera) {
         mCamera = camera;
     }
 
-    Camera2D* Layer2D::getCamera() const {
+    Camera2D* Layer::getCamera() const {
         return mCamera;
     }
 
-    void Layer2D::setUseOwnCamera(bool useOwnCamera) {
+    void Layer::setUseOwnCamera(bool useOwnCamera) {
         mUseOwnCamera = useOwnCamera;
     }
 
-    bool Layer2D::getUseOwnCamera() const {
+    bool Layer::getUseOwnCamera() const {
         return mUseOwnCamera;
     }
+
+
+
+    void Layer::setRenderMesh(const RenderMesh* renderMesh) {
+        mRenderMesh = renderMesh;
+    }
+
+	const RenderMesh* Layer::getRenderMesh() const {
+		return mRenderMesh;
+	}
 
     //---------------------------------------------------------------------------------------------
     // Transform2DComponent implementation
@@ -385,22 +409,6 @@ namespace segfault::scene {
     }
 
     //---------------------------------------------------------------------------------------------
-    // Render2DComponent implementation
-    //---------------------------------------------------------------------------------------------
-
-    void Render2DComponent::setLayer(Layer2D* layer) {
-        mLayer = layer;
-    }
-
-    void Render2DComponent::setRenderOrder(int32_t order) {
-        mRenderOrder = order;
-    }
-
-    void Render2DComponent::setVisible(bool visible) {
-        mVisible = visible;
-    }
-
-    //---------------------------------------------------------------------------------------------
     // Animation2DComponent implementation
     //---------------------------------------------------------------------------------------------
 
@@ -496,12 +504,36 @@ namespace segfault::scene {
     }
 
     //---------------------------------------------------------------------------------------------
+    // MeshContainer implementation
+    //---------------------------------------------------------------------------------------------
+
+    core::guid MeshContainer::getQuadMesh() {
+		renderer::QuadGenerator quadGen;
+        renderer::Mesh m = quadGen.generate();
+        mMeshes.emplace_back(m);
+
+        return 0; // No quad mesh available
+    }
+
+    core::guid MeshContainer::addMesh(renderer::Mesh* mesh) {
+        mMeshes.push_back(*mesh);
+        return static_cast<core::guid>(mMeshes.size()); // Return 1-based index as handle
+    }
+
+    renderer::Mesh* MeshContainer::getMesh(core::guid handle) {
+        if (handle == 0 || handle > mMeshes.size()) {
+            return nullptr;
+        }
+        return &mMeshes[handle - 1]; // Convert 1-based index to 0-based
+    }
+
+    //---------------------------------------------------------------------------------------------
     // Scene2D implementation
     //---------------------------------------------------------------------------------------------
 
     Scene2D::Scene2D() : mViewportWidth(0), mViewportHeight(0), mManager(nullptr) {
         mName = "UnnamedScene";
-        mDefaultLayer = std::make_unique<Layer2D>();
+        mDefaultLayer = std::make_unique<Layer>();
         mDefaultLayer->setName("Default");
         mDefaultLayer->init(*static_cast<renderer::RHI*>(nullptr)); // Will be properly initialized later
     }
@@ -567,7 +599,7 @@ namespace segfault::scene {
         }
         
         // Render all layers in order
-        std::vector<Layer2D*> renderOrder;
+        std::vector<Layer*> renderOrder;
         
         // Collect all layers
         for (auto& pair : mLayers) {
@@ -575,7 +607,7 @@ namespace segfault::scene {
         }
         
         // Sort by render order
-        std::sort(renderOrder.begin(), renderOrder.end(), [](Layer2D* a, Layer2D* b) {
+        std::sort(renderOrder.begin(), renderOrder.end(), [](Layer* a, Layer* b) {
             return a->getRenderOrder() < b->getRenderOrder();
         });
         
@@ -585,7 +617,7 @@ namespace segfault::scene {
         }
         
         // Render sorted layers
-        for (Layer2D* layer : renderOrder) {
+        for (Layer* layer : renderOrder) {
             if (layer->isVisible()) {
                 layer->render(rhi);
             }
@@ -620,8 +652,11 @@ namespace segfault::scene {
         mTransformPool.remove(entity);
         mSpritePool.remove(entity);
         mTextPool.remove(entity);
-        mRenderPool.remove(entity);
         mAnimationPool.remove(entity);
+    }
+
+    RenderComponent& Scene2D::addRenderComponent(Entity entity) {
+        return mRenderPool.add(entity);
     }
 
     Transform2DComponent& Scene2D::addTransformComponent(Entity entity) {
@@ -636,15 +671,13 @@ namespace segfault::scene {
         return mTextPool.add(entity);
     }
 
-    Render2DComponent& Scene2D::addRenderComponent(Entity entity) {
-        Render2DComponent& component = mRenderPool.add(entity);
-        component.setLayer(mDefaultLayer.get());
-        return component;
-    }
-
     Animation2DComponent& Scene2D::addAnimationComponent(Entity entity) {
         return mAnimationPool.add(entity);
     }
+
+	RenderComponent* Scene2D::getRenderComponent(Entity entity) {
+		return mRenderPool.get(entity);
+	}
 
     Transform2DComponent* Scene2D::getTransformComponent(Entity entity) {
         return mTransformPool.get(entity);
@@ -658,22 +691,18 @@ namespace segfault::scene {
         return mTextPool.get(entity);
     }
 
-    Render2DComponent* Scene2D::getRenderComponent(Entity entity) {
-        return mRenderPool.get(entity);
-    }
-
     Animation2DComponent* Scene2D::getAnimationComponent(Entity entity) {
         return mAnimationPool.get(entity);
     }
 
-    Layer2D* Scene2D::createLayer(const std::string& name) {
+    Layer* Scene2D::createLayer(const std::string& name) {
         if (mLayers.find(name) != mLayers.end()) {
             return nullptr; // Layer already exists
         }
         
-        auto layer = std::make_unique<Layer2D>();
+        auto layer = std::make_unique<Layer>();
         layer->setName(name);
-        Layer2D* result = layer.get();
+        Layer* result = layer.get();
         mLayers[name] = std::move(layer);
         return result;
     }
@@ -688,7 +717,7 @@ namespace segfault::scene {
         return false;
     }
 
-    Layer2D* Scene2D::getLayer(const std::string& name) const {
+    Layer* Scene2D::getLayer(const std::string& name) const {
         auto it = mLayers.find(name);
         if (it != mLayers.end()) {
             return it->second.get();
@@ -696,7 +725,7 @@ namespace segfault::scene {
         return nullptr;
     }
 
-    Layer2D* Scene2D::getDefaultLayer() const {
+    Layer* Scene2D::getDefaultLayer() const {
         return mDefaultLayer.get();
     }
 
@@ -763,7 +792,9 @@ namespace segfault::scene {
         SpriteComponent& sprite = addSpriteComponent(entity);
         sprite.setTexture(textureHandle);
         
-        Render2DComponent& render = addRenderComponent(entity);
+        
+        RenderComponent& render = addRenderComponent(entity);
+		render.setMesh(mMeshContainer.getQuadMesh());
         render.setVisible(true);
         
         return entity;

@@ -29,6 +29,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include <cstdint>
 #include <iostream>
 #include <string>
+#include <vector>
 
 #if defined(_WIN32) || defined(_WIN64)
 #    define SEGFAULT_WINDOWS
