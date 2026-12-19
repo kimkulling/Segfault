@@ -320,7 +320,7 @@ namespace segfault::renderer {
             const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
             void* pUserData) {
 
-        std::cerr << "validation layer: " << pCallbackData->pMessage << std::endl;
+        std::cerr << static_cast<int>(messageSeverity) << "validation layer: " << pCallbackData->pMessage << std::endl;
 
         return VK_FALSE;
     }
@@ -782,7 +782,6 @@ namespace segfault::renderer {
 		if (!bufferInst.init(size, usage, properties)) {
 			throw SegfaultException("failed to init vulkan buffer!");
 		}
-
 
         buffer = bufferInst.getBuffer();
         bufferMemory = bufferInst.getMemory();
