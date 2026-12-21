@@ -51,7 +51,7 @@ namespace segfault::renderer {
         /// @param size The size of the cube (edge length). Defaults to 1.0f.
         /// @param color The color to apply to all vertices. Defaults to white (1.0f, 1.0f, 1.0f).
         /// @return A Mesh object containing the cube's vertices and indices.
-        Mesh generate(float size = 1.0f, const glm::vec3& color = glm::vec3(1.0f)) const;
+        Mesh *generate(float size = 1.0f, const glm::vec3& color = glm::vec3(1.0f)) const;
 
     private:
         /// @brief Generates the vertices for a cube face.

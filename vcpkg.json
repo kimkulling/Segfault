@@ -10,7 +10,8 @@
         "vulkan"
       ]
     },
+    "stb",
     "volk",
-    "stb"
+    "pugixml"
   ]
 }

@@ -40,7 +40,7 @@ namespace segfault::scene {
 
     // Forward declarations
     class Scene2DManager;
-    class Layer2D;
+    class Layer;
 
     //---------------------------------------------------------------------------------------------
     /// @brief 2D Camera specifically designed for orthographic projection.
@@ -203,13 +203,13 @@ namespace segfault::scene {
     /// Layers are used to organize 2D rendering into separate groups with their own
     /// rendering order, camera, and visibility settings.
     //---------------------------------------------------------------------------------------------
-    class SEGFAULT_EXPORT Layer2D {
+    class SEGFAULT_EXPORT Layer {
     public:
         /// @brief Constructs a new Layer2D.
-        Layer2D();
+        Layer();
 
         /// @brief Destroys the Layer2D.
-        virtual ~Layer2D() = default;
+        virtual ~Layer() = default;
 
         /// @brief Initializes the layer.
         /// @param[ in ] rhi The rendering hardware interface.
@@ -238,6 +238,8 @@ namespace segfault::scene {
         /// @return The name of the layer.
         //-----------------------------------------------------------------------------------------
         const std::string& getName() const;
+
+		void addPrimitive(Triangle* triangles, size_t count);
 
         //-----------------------------------------------------------------------------------------
         /// @brief Sets the visibility of the layer.
@@ -269,30 +271,37 @@ namespace segfault::scene {
         //-----------------------------------------------------------------------------------------
         void setCamera(Camera2D* camera);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets the camera for this layer.
         /// @return Pointer to the camera, or nullptr if using the default camera.
-        //-----------------------------------------------------------------------------------------
         Camera2D* getCamera() const;
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Sets whether this layer uses its own camera or the scene's default camera.
         /// @param[ in ] useOwnCamera True to use the layer's own camera, false to use the scene's camera.
-        //-----------------------------------------------------------------------------------------
         void setUseOwnCamera(bool useOwnCamera);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets whether this layer uses its own camera.
-        /// @return True if using own camera, false otherwise.
-        //-----------------------------------------------------------------------------------------
+        /// @return True if using own camera, false otherwise.        
         bool getUseOwnCamera() const;
+
+		void loadTilemap(const std::string& filepath, renderer::RHI& rhi);
+
+		void setResolution(uint32_t width, uint32_t height) {
+			mResolutionWidth = width;
+			mResolutionHeight = height;
+		}
+
+		void setRenderMesh(const RenderMesh* renderMesh);
+		const RenderMesh* getRenderMesh() const;
 
     protected:
         std::string mName;
+		uint32_t mResolutionWidth{ 0 };
+		uint32_t mResolutionHeight{ 0 };
         bool mVisible{ true };
         int32_t mRenderOrder{ 0 };
         Camera2D* mCamera{ nullptr };
         bool mUseOwnCamera{ false };
+        const RenderMesh* mRenderMesh{ nullptr };
     };
 
     //---------------------------------------------------------------------------------------------
@@ -449,34 +458,6 @@ namespace segfault::scene {
     };
 
     //---------------------------------------------------------------------------------------------
-    /// @brief Render component for 2D entities.
-    ///
-    /// Contains render-specific data like layer assignment and render order.
-    //---------------------------------------------------------------------------------------------
-    struct SEGFAULT_EXPORT Render2DComponent final {
-        Layer2D* mLayer{ nullptr };
-        int32_t mRenderOrder{ 0 };
-        bool mVisible{ true };
-        bool mCastShadows{ false };
-        bool mReceiveShadows{ false };
-
-        /// @brief Default constructor.
-        Render2DComponent() = default;
-
-        /// @brief Sets the layer.
-        /// @param[ in ] layer The layer this entity belongs to.
-        void setLayer(Layer2D* layer);
-
-        /// @brief Sets the render order within the layer.
-        /// @param[ in ] order The render order (lower values render first).
-        void setRenderOrder(int32_t order);
-
-        /// @brief Sets visibility.
-        /// @param[ in ] visible True to make visible, false to hide.
-        void setVisible(bool visible);
-    };
-
-    //---------------------------------------------------------------------------------------------
     /// @brief Animation component for 2D entities.
     ///
     /// Supports frame-based animation for sprites.
@@ -553,6 +534,37 @@ namespace segfault::scene {
         uint32_t getFrameCount() const;
     };
 
+	struct SEGFAULT_EXPORT RenderComponent {
+		core::guid mMeshHandle{ 0 };
+		bool mVisible{ true };
+		
+        RenderComponent() = default;
+		
+        explicit RenderComponent(core::guid meshHandle) : mMeshHandle(meshHandle) {
+            // empty
+		}
+		
+        void setMesh(core::guid meshHandle) {
+			mMeshHandle = meshHandle;
+		}
+		
+        void setVisible(bool visible) {
+			mVisible = visible;
+		}
+	};
+
+    class SEGFAULT_EXPORT MeshContainer {
+    public:
+        MeshContainer() = default;
+        ~MeshContainer() = default;
+		core::guid getQuadMesh();
+        core::guid addMesh(renderer::Mesh* mesh);
+        renderer::Mesh* getMesh(core::guid handle);
+
+    private:
+        std::vector<renderer::Mesh*> mMeshes;
+    };
+
     //---------------------------------------------------------------------------------------------
     /// @brief Base class for all 2D scenes.
     ///
@@ -594,232 +606,126 @@ namespace segfault::scene {
         /// @brief Called when the scene is unloaded.
         virtual void onUnload();
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Creates a new 2D entity.
         /// @return A new entity handle.
-        //-----------------------------------------------------------------------------------------
         Entity createEntity();
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Destroys an entity and all its components.
         /// @param[ in ] entity The entity to destroy.
-        //-----------------------------------------------------------------------------------------
         void destroyEntity(Entity entity);
 
-        //-----------------------------------------------------------------------------------------
+		RenderComponent& addRenderComponent(Entity entity);
+
         /// @brief Adds a transform component to an entity.
         /// @param[ in ] entity The entity to add the component to.
         /// @return Reference to the added component.
-        //-----------------------------------------------------------------------------------------
         Transform2DComponent& addTransformComponent(Entity entity);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Adds a sprite component to an entity.
         /// @param[ in ] entity The entity to add the component to.
         /// @return Reference to the added component.
-        //-----------------------------------------------------------------------------------------
         SpriteComponent& addSpriteComponent(Entity entity);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Adds a text component to an entity.
         /// @param[ in ] entity The entity to add the component to.
         /// @return Reference to the added component.
-        //-----------------------------------------------------------------------------------------
         TextComponent& addTextComponent(Entity entity);
 
-        //-----------------------------------------------------------------------------------------
-        /// @brief Adds a render component to an entity.
-        /// @param[ in ] entity The entity to add the component to.
-        /// @return Reference to the added component.
-        //-----------------------------------------------------------------------------------------
-        Render2DComponent& addRenderComponent(Entity entity);
-
-        //-----------------------------------------------------------------------------------------
         /// @brief Adds an animation component to an entity.
         /// @param[ in ] entity The entity to add the component to.
         /// @return Reference to the added component.
-        //-----------------------------------------------------------------------------------------
         Animation2DComponent& addAnimationComponent(Entity entity);
 
-        //-----------------------------------------------------------------------------------------
+		RenderComponent* getRenderComponent(Entity entity);
+
         /// @brief Gets a transform component from an entity.
         /// @param[ in ] entity The entity to get the component from.
         /// @return Pointer to the component, or nullptr if not found.
-        //-----------------------------------------------------------------------------------------
         Transform2DComponent* getTransformComponent(Entity entity);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets a sprite component from an entity.
         /// @param[ in ] entity The entity to get the component from.
         /// @return Pointer to the component, or nullptr if not found.
-        //-----------------------------------------------------------------------------------------
         SpriteComponent* getSpriteComponent(Entity entity);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets a text component from an entity.
         /// @param[ in ] entity The entity to get the component from.
         /// @return Pointer to the component, or nullptr if not found.
-        //-----------------------------------------------------------------------------------------
         TextComponent* getTextComponent(Entity entity);
 
-        //-----------------------------------------------------------------------------------------
-        /// @brief Gets a render component from an entity.
-        /// @param[ in ] entity The entity to get the component from.
-        /// @return Pointer to the component, or nullptr if not found.
-        //-----------------------------------------------------------------------------------------
-        Render2DComponent* getRenderComponent(Entity entity);
-
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets an animation component from an entity.
         /// @param[ in ] entity The entity to get the component from.
         /// @return Pointer to the component, or nullptr if not found.
-        //-----------------------------------------------------------------------------------------
         Animation2DComponent* getAnimationComponent(Entity entity);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Creates a new layer.
         /// @param[ in ] name The name of the layer.
         /// @return Pointer to the created layer, or nullptr if creation failed.
-        //-----------------------------------------------------------------------------------------
-        Layer2D* createLayer(const std::string& name);
+        Layer* createLayer(const std::string& name);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Destroys a layer by name.
         /// @param[ in ] name The name of the layer to destroy.
         /// @return True if the layer was found and destroyed, false otherwise.
-        //-----------------------------------------------------------------------------------------
         bool destroyLayer(const std::string& name);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets a layer by name.
         /// @param[ in ] name The name of the layer to retrieve.
         /// @return Pointer to the layer, or nullptr if not found.
-        //-----------------------------------------------------------------------------------------
-        Layer2D* getLayer(const std::string& name) const;
+        Layer* getLayer(const std::string& name) const;
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets the default layer.
         /// @return Pointer to the default layer.
-        //-----------------------------------------------------------------------------------------
-        Layer2D* getDefaultLayer() const;
+        Layer* getDefaultLayer() const;
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets the main camera.
         /// @return Reference to the main camera.
-        //-----------------------------------------------------------------------------------------
         Camera2D& getMainCamera();
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets the main camera (const version).
         /// @return Const reference to the main camera.
-        //-----------------------------------------------------------------------------------------
         const Camera2D& getMainCamera() const;
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Sets the viewport size.
         /// @param[ in ] width The width of the viewport.
         /// @param[ in ] height The height of the viewport.
-        //-----------------------------------------------------------------------------------------
         void setViewportSize(uint32_t width, uint32_t height);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets the viewport width.
         /// @return The viewport width.
-        //-----------------------------------------------------------------------------------------
         uint32_t getViewportWidth() const;
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets the viewport height.
         /// @return The viewport height.
-        //-----------------------------------------------------------------------------------------
         uint32_t getViewportHeight() const;
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Checks if an entity is valid.
         /// @param[ in ] entity The entity to check.
         /// @return True if the entity is valid, false otherwise.
-        //-----------------------------------------------------------------------------------------
         bool isValid(Entity entity) const;
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets the scene name.
         /// @return The scene name.
-        //-----------------------------------------------------------------------------------------
         const std::string& getName() const;
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Sets the scene name.
         /// @param[ in ] name The scene name.
-        //-----------------------------------------------------------------------------------------
         void setName(const std::string& name);
 
-        //-----------------------------------------------------------------------------------------
         /// @brief Gets the scene manager.
         /// @return Pointer to the scene manager, or nullptr if not assigned.
-        //-----------------------------------------------------------------------------------------
         Scene2DManager* getManager() const;
 
     protected:
-        // Component storage using dense arrays with entity mapping
-        template<typename T>
-        class ComponentPool2D {
-        public:
-            T& add(Entity entity) {
-                auto it = mEntityToIndex.find(entity.id);
-                if (it != mEntityToIndex.end()) {
-                    return mDense[it->second];
-                }
-                const uint32_t idx = static_cast<uint32_t>(mDense.size());
-                mEntityToIndex[entity.id] = idx;
-                mIndexToEntity.push_back(entity);
-                mDense.push_back(T{});
-                return mDense[idx];
-            }
-
-            T* get(Entity entity) {
-                auto it = mEntityToIndex.find(entity.id);
-                return it == mEntityToIndex.end() ? nullptr : &mDense[it->second];
-            }
-
-            void remove(Entity entity) {
-                auto it = mEntityToIndex.find(entity.id);
-                if (it != mEntityToIndex.end()) {
-                    uint32_t idx = it->second;
-                    // Swap with last element for O(1) removal
-                    if (idx < mDense.size() - 1) {
-                        std::swap(mDense[idx], mDense.back());
-                        mEntityToIndex[mIndexToEntity.back().id] = idx;
-                        mIndexToEntity[idx] = mIndexToEntity.back();
-                    }
-                    mDense.pop_back();
-                    mIndexToEntity.pop_back();
-                    mEntityToIndex.erase(it);
-                }
-            }
-
-            bool has(Entity entity) const {
-                return mEntityToIndex.find(entity.id) != mEntityToIndex.end();
-            }
-
-            std::vector<T>& data() { return mDense; }
-            const std::vector<T>& data() const { return mDense; }
-
-        private:
-            std::vector<T> mDense;
-            std::vector<Entity> mIndexToEntity;
-            std::unordered_map<core::guid, uint32_t> mEntityToIndex;
-        };
-
-        ComponentPool2D<Transform2DComponent> mTransformPool;
-        ComponentPool2D<SpriteComponent> mSpritePool;
-        ComponentPool2D<TextComponent> mTextPool;
-        ComponentPool2D<Render2DComponent> mRenderPool;
-        ComponentPool2D<Animation2DComponent> mAnimationPool;
-
-        std::unordered_map<std::string, std::unique_ptr<Layer2D>> mLayers;
-        std::unique_ptr<Layer2D> mDefaultLayer;
-        Camera2D mMainCamera;
-        std::string mName;
+		ComponentPool<RenderComponent> mRenderPool{};
+        ComponentPool<Transform2DComponent> mTransformPool{};
+        ComponentPool<SpriteComponent> mSpritePool{};
+        ComponentPool<TextComponent> mTextPool{};
+        ComponentPool<Animation2DComponent> mAnimationPool{};
+		MeshContainer mMeshContainer{};
+        std::unordered_map<std::string, std::unique_ptr<Layer>> mLayers{};
+        std::unique_ptr<Layer> mDefaultLayer{};
+        Camera2D mMainCamera{};
+        std::string mName{};
         Scene2DManager* mManager{ nullptr };
         uint32_t mViewportWidth{ 0 };
         uint32_t mViewportHeight{ 0 };

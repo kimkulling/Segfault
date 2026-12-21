@@ -29,6 +29,7 @@ find_package(SDL2          CONFIG REQUIRED)
 find_package(glm                  REQUIRED)
 find_package(volk          CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
+find_package(pugixml       CONFIG REQUIRED)
 
 include_directories( BEFORE
     /usr/include/stb

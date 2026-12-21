@@ -51,11 +51,11 @@ public:
 protected:
 	bool onSetup() override {
 		CubeGenerator cubeGenerator;
-        Mesh mesh = cubeGenerator.generate(1.0f, { 0.0f, 1.0f, 0.0f });
+        Mesh *mesh = cubeGenerator.generate(1.0f, { 0.0f, 1.0f, 0.0f });
 
 		// Register the primitive before initializing the renderer so the GPU
 		// vertex/index buffers are built from this mesh (see RHI::init).
-		ExampleBase::getApp().getRHI()->addPrimitive(mesh);
+		ExampleBase::getApp().getRHI()->addPrimitive(*mesh);
 
         return ExampleBase::getApp().initRenderer();
 	}
