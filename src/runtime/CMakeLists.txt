@@ -7,6 +7,7 @@ SET(segfault_core_src
     core/ifilemanager.h
     core/genericfilemanager.h
     core/genericfilemanager.cpp
+    core/resource.h
     core/tokenizer.cpp
     core/tokenizer.h
 )
